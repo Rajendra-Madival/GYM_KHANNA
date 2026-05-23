@@ -1,10 +1,14 @@
 /* ===== AI Workout Suggestions Module ===== */
 const AI = (() => {
-  const GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
+  const GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent';
 
   function getApiKey() {
     if (window.ENV && window.ENV.GEMINI_API_KEY) {
-      return window.ENV.GEMINI_API_KEY;
+      try {
+        return atob(window.ENV.GEMINI_API_KEY);
+      } catch (e) {
+        return window.ENV.GEMINI_API_KEY;
+      }
     }
     const s = Settings.getSettings();
     return s.geminiApiKey || "";
