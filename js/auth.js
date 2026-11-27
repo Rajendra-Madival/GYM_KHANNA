@@ -17,6 +17,10 @@ const Auth = (() => {
 
     const setup = () => {
       const fb = window.FirebaseAPI;
+      if (!fb) {
+        updateUI();
+        return;
+      }
 
       // Handle redirect result (mobile Google login returns here)
       if (fb.getRedirectResult) {
@@ -41,7 +45,7 @@ const Auth = (() => {
       initAuthEvents();
     };
 
-    if (window.FirebaseAPI) {
+    if (typeof window.FirebaseAPI !== 'undefined') {
       setup();
     } else {
       window.addEventListener('firebase-ready', setup);
@@ -51,8 +55,12 @@ const Auth = (() => {
   function handleAuthClick(e) {
     if (e) e.preventDefault();
     try {
+      const fb = window.FirebaseAPI;
+      if (!fb) {
+        App.toast('Cloud sync requires Firebase configuration in .env', 'warning');
+        return;
+      }
       if (currentUser) {
-        const fb = window.FirebaseAPI;
         fb.signOut(fb.auth).then(() => {
           App.toast('Logged out successfully');
         });
@@ -60,7 +68,7 @@ const Auth = (() => {
         App.openModal('modal-auth');
       }
     } catch(err) {
-      alert("Error: " + err.message);
+      App.toast("Error: " + err.message, 'danger');
     }
   }
 
@@ -68,6 +76,7 @@ const Auth = (() => {
     const btnGoogle = document.getElementById('btn-login-google');
     if (btnGoogle) btnGoogle.addEventListener('click', () => {
       const fb = window.FirebaseAPI;
+      if (!fb) return App.toast('Firebase is not configured', 'warning');
       const provider = new fb.GoogleAuthProvider();
 
       if (isMobile()) {
@@ -87,6 +96,7 @@ const Auth = (() => {
       const pass = document.getElementById('auth-password').value;
       if (!email || !pass) return App.toast('Please enter email and password', 'danger');
       const fb = window.FirebaseAPI;
+      if (!fb) return App.toast('Firebase is not configured', 'warning');
       fb.signInWithEmailAndPassword(fb.auth, email, pass)
         .then(() => { App.closeModal('modal-auth'); document.getElementById('form-auth').reset(); })
         .catch(err => App.toast(err.message.replace('Firebase: ', ''), 'danger'));
@@ -98,6 +108,7 @@ const Auth = (() => {
       const pass = document.getElementById('auth-password').value;
       if (!email || !pass) return App.toast('Please enter email and password', 'danger');
       const fb = window.FirebaseAPI;
+      if (!fb) return App.toast('Firebase is not configured', 'warning');
       fb.createUserWithEmailAndPassword(fb.auth, email, pass)
         .then(() => { App.closeModal('modal-auth'); document.getElementById('form-auth').reset(); })
         .catch(err => App.toast(err.message.replace('Firebase: ', ''), 'danger'));

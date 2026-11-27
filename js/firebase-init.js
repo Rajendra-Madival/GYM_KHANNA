@@ -2,23 +2,40 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebas
 import { getAuth, signInWithPopup, signInWithRedirect, getRedirectResult, GoogleAuthProvider, onAuthStateChanged, signOut, signInWithEmailAndPassword, createUserWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
 import { getFirestore, doc, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
 
-const firebaseConfig = {
-  apiKey: atob("QUl6YVN5QVhxNzd5c3BtTnZfSUtvN1YwX0ZHaXRGeXhuV21qWkt3"),
-  authDomain: "gymkhanna-b97cd.firebaseapp.com",
-  projectId: "gymkhanna-b97cd",
-  storageBucket: "gymkhanna-b97cd.firebasestorage.app",
-  messagingSenderId: "189337533932",
-  appId: "1:189337533932:web:be022f2531042d0e4c94c9",
-  measurementId: "G-8WM2LCS215"
-};
+async function initFirebase() {
+  try {
+    const res = await fetch('/api/firebase-config');
+    if (!res.ok) throw new Error('Failed to load Firebase config');
+    const config = await res.json();
 
-const app = initializeApp(firebaseConfig);
-const auth = getAuth(app);
-const db = getFirestore(app);
+    if (!config.configured || !config.apiKey || !config.projectId) {
+      window.FirebaseAPI = null;
+      window.dispatchEvent(new Event('firebase-ready'));
+      return;
+    }
 
-window.FirebaseAPI = {
-  auth, db, signInWithPopup, signInWithRedirect, getRedirectResult, GoogleAuthProvider, onAuthStateChanged, signOut, signInWithEmailAndPassword, createUserWithEmailAndPassword, doc, setDoc, getDoc
-};
+    const app = initializeApp({
+      apiKey: config.apiKey,
+      authDomain: config.authDomain,
+      projectId: config.projectId,
+      storageBucket: config.storageBucket,
+      messagingSenderId: config.messagingSenderId,
+      appId: config.appId,
+      measurementId: config.measurementId
+    });
+    const auth = getAuth(app);
+    const db = getFirestore(app);
 
-// Dispatch an event so other scripts know Firebase is ready
-window.dispatchEvent(new Event('firebase-ready'));
+    window.FirebaseAPI = {
+      auth, db, signInWithPopup, signInWithRedirect, getRedirectResult, GoogleAuthProvider, onAuthStateChanged, signOut, signInWithEmailAndPassword, createUserWithEmailAndPassword, doc, setDoc, getDoc
+    };
+  } catch (err) {
+    console.warn('Firebase initialization skipped:', err.message);
+    window.FirebaseAPI = null;
+  }
+
+  // Dispatch an event so other scripts know Firebase setup finished
+  window.dispatchEvent(new Event('firebase-ready'));
+}
+
+initFirebase();

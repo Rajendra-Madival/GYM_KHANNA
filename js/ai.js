@@ -1,45 +1,21 @@
 /* ===== AI Workout Suggestions Module ===== */
 const AI = (() => {
-  const GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent';
-
-  function getApiKey() {
-    if (window.ENV && window.ENV.GEMINI_API_KEY) {
-      try {
-        return atob(window.ENV.GEMINI_API_KEY);
-      } catch (e) {
-        return window.ENV.GEMINI_API_KEY;
-      }
-    }
-    const s = Settings.getSettings();
-    return s.geminiApiKey || "";
-  }
-
   async function callGemini(prompt) {
-    const key = getApiKey();
-    if (!key) {
-      App.toast('Add your Gemini API key in Settings to use AI features', 'warning');
-      return null;
-    }
-
     try {
-      const res = await fetch(`${GEMINI_URL}?key=${key}`, {
+      const res = await fetch('/api/ai', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: { temperature: 0.7, maxOutputTokens: 800 }
-        })
+        body: JSON.stringify({ prompt })
       });
 
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        console.error('Gemini API error:', err);
-        App.toast('AI request failed. Check your API key.', 'error');
+        console.error('Gemini API error:', data);
+        App.toast(data.error || 'AI request failed.', 'warning');
         return null;
       }
 
-      const data = await res.json();
-      return data.candidates?.[0]?.content?.parts?.[0]?.text || null;
+      return data.text || null;
     } catch (err) {
       console.error('AI fetch error:', err);
       App.toast('Could not reach AI service', 'error');
@@ -104,7 +80,7 @@ INTENSITY: [Light/Moderate/Heavy]`;
 
     const result = await callGemini(prompt);
     if (!result) {
-      if (container) container.innerHTML = '<div class="empty-state"><div class="empty-state-icon">🔑</div><div class="empty-state-text">Add your Gemini API key in Settings</div></div>';
+      if (container) container.innerHTML = '<div class="empty-state"><div class="empty-state-icon">🔑</div><div class="empty-state-text">Configure GEMINI_API_KEY in server environment to use AI Coach</div></div>';
       return;
     }
 
@@ -167,7 +143,7 @@ RECOMMENDATION: [Specific actionable advice, 2-3 sentences]`;
 
     const result = await callGemini(prompt);
     if (!result) {
-      if (container) container.innerHTML = '<div class="empty-state"><div class="empty-state-icon">🔑</div><div class="empty-state-text">Add your Gemini API key in Settings</div></div>';
+      if (container) container.innerHTML = '<div class="empty-state"><div class="empty-state-icon">🔑</div><div class="empty-state-text">Configure GEMINI_API_KEY in server environment to use AI Coach</div></div>';
       return;
     }
 
